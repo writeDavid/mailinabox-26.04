@@ -104,19 +104,33 @@ if [ ! -f /usr/bin/add-apt-repository ]; then
 fi
 
 # Ensure the universe repository is enabled since some of our packages
-# come from there and minimal Ubuntu installs may have it turned off.
+# come from there and minimal Ubuntu installs may have it turned off
+echo "Enabling universe repository"
 hide_output add-apt-repository -y universe
 
 # Install the duplicity PPA.
+echo "Enabling duplicity repository"
 hide_output add-apt-repository -y ppa:duplicity-team/duplicity-release-git
 
-# Stock PHP is now 8.5
-echo "Installing ppa prereqs..."
+# Stock PHP is now 8.5 (and we use the shipped version via Ubuntu)
+# These are for used for Nextcloud database upgrades
+echo "Enabling sury php repository"
 hide_output apt-get update --allow-releaseinfo-change
 apt_install lsb-release ca-certificates curl
 hide_output curl -sSLo /tmp/debsuryorg-archive-keyring.deb https://packages.sury.org/debsuryorg-archive-keyring.deb
 hide_output dpkg -i /tmp/debsuryorg-archive-keyring.deb
 hide_output sh -c 'echo "deb [signed-by=/usr/share/keyrings/debsuryorg-archive-keyring.gpg] https://packages.sury.org/php/ $(lsb_release -sc) main" > /etc/apt/sources.list.d/php.list'
+
+# Add Dovecot repository to allow later version of dovecot to be installed (2.4.5)
+echo "Enabling dovecot repository"
+hide_output curl https://repo.dovecot.org/DOVECOT-REPO-GPG-2.4 | gpg --dearmor -o /usr/share/keyrings/dovecot.gpg
+cat > /etc/apt/sources.list.d/dovecot.sources <<EOF;
+Types: deb
+URIs: https://repo.dovecot.org/ce-2.4-latest/ubuntu/resolute
+Suites: resolute
+Components: main
+Signed-By: /usr/share/keyrings/dovecot.gpg
+EOF
 
 # ### Update Packages
 
@@ -253,7 +267,7 @@ sudo -u pollinate /usr/bin/pollinate -q -r
 # We need an ssh key to store backups via rsync, if it doesn't exist create one
 if [ ! -f /root/.ssh/id_rsa_miab ]; then
 	echo 'Creating SSH key for backup…'
-	ssh-keygen -t rsa -b 2048 -a 100 -f /root/.ssh/id_rsa_miab -N '' -q
+	ssh-keygen -t rsa -b 3072 -a 100 -f /root/.ssh/id_rsa_miab -N '' -q
 fi
 
 # ### Package maintenance

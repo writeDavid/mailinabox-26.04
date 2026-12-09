@@ -98,12 +98,12 @@ declare -a roundcube_version=("1.6.20" "1.7.5" "1.7.7")
 
 declare -a roundcube_hash_sha1=("15c70410af3071219aae209ba89e2ff1dacb1ab5" # 1.6.20
     "396b2fa0153bf6b4a8ab99f136b27e16d9f74e57" # 1.7.5
-    "396b2fa0153bf6b4a8ab99f136b27e16d9f74e57" # 1.7.7
+    "e77b664731aef4a2acc47e403c9c8d338009fb05" # 1.7.7
 )
 
 declare -a roundcube_hash_sha256=("46919c70c85609b57038903c4ecc4e1d7fa4e14c535fe5b14192d778dcd4a1ee" # 1.6.20
     "93a66c94e3efff7db93187c1c9d7f35546647a3e1e7b9327cc87911564edf9d1" # 1.7.5
-    "93a66c94e3efff7db93187c1c9d7f35546647a3e1e7b9327cc87911564edf9d1" # 1.7.7
+    "cc9358a27cda7b3e62c4b6758897bc0f132fe58420d02b2e842be7e10a1dd3fb" # 1.7.7
 )
 
 ## CardDAV plugin for Roundcube
@@ -111,11 +111,11 @@ declare -a roundcube_hash_sha256=("46919c70c85609b57038903c4ecc4e1d7fa4e14c535fe
 declare -a carddav_version=("4.4.3" "5.1.5")
 
 declare -a carddav_hash_sha1=("74f8ba7aee33e78beb9de07f7f44b81f6071b644" # 4.4.3
-    "74f8ba7aee33e78beb9de07f7f44b81f6071b644" # 5.1.5
+    "6b291e67f6d54700aa9dc4a9801ea85f1c8e4bcb" # 5.1.5
 )
 
 declare -a carddav_hash_sha256=("fd36e97f6dd88fa13cec16a6423ea02596a9ac4d11002f19b3eced52feaffdf2" # 4.4.3
-    "fd36e97f6dd88fa13cec16a6423ea02596a9ac4d11002f19b3eced52feaffdf2" # 5.1.5
+    "aea05586822848d9b2f2cdac6b59bdd500d3f93b1b0eeba0295a4aaeb335ad18" # 5.1.5
 )
 
 ## jQuery
@@ -136,11 +136,15 @@ declare -a bootstrap_hash_sha256=("d49793cf773cbd393ac2cf340c3b4ddab5365fa7c2920
 
 ## ZPush
 #
-declare -a zpush_version=("2.7.7")
+declare -a zpush_version=("2.7.7" "2.8.0")
 
-declare -a zpush_hash_sha1=("b8ba5fdf5594a642c98f92c30683d19b5c6aae77") # 2.7.7
+declare -a zpush_hash_sha1=("b8ba5fdf5594a642c98f92c30683d19b5c6aae77" # 2.7.7
+    "32cda22c06db369ac70ecf1ff2b64efcf1b3ae0c" # 2.8.0
+)
 
-declare -a zpush_hash_sha256=("7a8e0094adf216521ee491078f78e709cd68257d05a868b3992d5665c01d8790") # 2.7.7
+declare -a zpush_hash_sha256=("7a8e0094adf216521ee491078f78e709cd68257d05a868b3992d5665c01d8790" # 2.7.7
+    "3e85c973e717949d8dc211c1774f2d639a80838afa8d9f63eda0aa3d063b1c0c" # 2.8.0
+)
 
 ## Nextcloud Server
 #
@@ -150,11 +154,12 @@ declare -a zpush_hash_sha256=("7a8e0094adf216521ee491078f78e709cd68257d05a868b39
 # and provide the hashes for each step
 # (more upfront work, but better reusability in the long run)
 #
-# Currently 15 versions (updated as of 10/26/2026) (only version 32 and above will ever change past this date)
-declare -a nextcloud_version=("21.0.7" "22.2.6" "23.0.12" "24.0.12" "25.0.7" "26.0.13" "27.1.11" "28.0.14" "29.0.16" "30.0.17" "31.0.14" "32.0.15" "33.0.10" "34.0.5" "35.0.3")
+# Currently 16 versions (updated as of 10/26/2026) (only version 32 and above will ever change past this date)
+declare -a nextcloud_version=("20.0.14" "21.0.7" "22.2.6" "23.0.12" "24.0.12" "25.0.7" "26.0.13" "27.1.11" "28.0.14" "29.0.16" "30.0.17" "31.0.14" "32.0.15" "33.0.10" "34.0.5" "35.0.3")
 
 # PHP Version Compatible with Nextcloud Version
-declare -a nextcloud_php_version=("8.0" # 21.0.7
+declare -a nextcloud_php_version=("7.4" # 20.0.14
+    "8.0" # 21.0.7
     "8.0" # 22.2.6
     "8.0" # 23.0.12
     "8.0" # 24.0.12
@@ -172,7 +177,8 @@ declare -a nextcloud_php_version=("8.0" # 21.0.7
 )
 
 # sha1 values
-declare -a nextcloud_hash_sha1=("f5c7079c5b56ce1e301c6a27c0d975d608bb01c9" # 21.0.7
+declare -a nextcloud_hash_sha1=("92cac708915f51ee2afc1787fd845476fd090c81" # 20.0.14
+    "f5c7079c5b56ce1e301c6a27c0d975d608bb01c9" # 21.0.7
     "9d39741f051a8da42ff7df46ceef2653a1dc70d9" # 22.2.6
     "d138641b8e7aabebe69bb3ec7c79a714d122f729" # 23.0.12
     "7aa5d61632c1ccf4ca3ff00fb6b295d318c05599" # 24.0.12
@@ -189,27 +195,26 @@ declare -a nextcloud_hash_sha1=("f5c7079c5b56ce1e301c6a27c0d975d608bb01c9" # 21.
     "5bf2871443fb90a83aa720ab3754ce31a9082f63" # 35.0.3
 )
 # sha256 values
-declare -a nextcloud_hash_sha256=("2be2c2eebe42b41fdbb53e82b1dffc82d3324baeff1ce5392de0fd804052404f" # 21.0.7
-      "164c53eaa5ed6d45329935bd33266c16e8a0355541c3c92a39f01af3d359abae" # 22.2.6
-      "fee74cff6fbe70c32ded247705c719aadc83d6d2d158e4fd9ce1b3a8945f7830" # 23.0.12
-      "4d15c3e9c3c71b54c177d483b939101ac44c1a2cc002fe8dbf1cd700807f028b" # 24.0.12
-      "f9552ea261910d993d3712ff9f85e1f48f6e276c7c7c12e78a25519c8ade344a" # 25.0.7
-      "5fa3414784fc856cb4903cc2badd19d7baedd7e5ae1e3a17111d4e26f9ae2a20" # 26.0.13
-      "ffbfd9857bcaaacaea97d709063b7d81132feb41051063ab6c171c95c6daf142" # 27.1.11
-      "593f174f5098c793fb0314fd5847d891ed4e4db908ceba0d4e571544ac855c2d" # 28.0.14
-      "6221c764b63369be6122bc414ee26a25bd9ce466f7d9ab29cd5ddb0c124c8eeb" # 29.0.16
-      "da51e17762785a36c1cf3fe2dc96cb356870695e384485e5980395493c15caf9" # 30.0.17
-      "6f34d623f7c24c5ecb3c165083ddb5d6a10186dbc2fa73a23efda26ec92091a7" # 31.0.14
-      "33e7adbe81c1ad0be61123a0fadc63ae2e392759f0c2557e008863eb69c6453d" # 32.0.15
-      "ff602a1f1ba202f2137f10eecd201d3e80c5d94fd17ab984c688fb1bcb290645" # 33.0.10
-      "d077fdca3dc78ef60b5bbc51182f2a1737aa01e2044d6c23f4e7b72146f5239a" # 34.0.5
-      "d4c926f3523fb3ef9bb89ee78111d5305ffa400d03b346c2a7b0308f7db1e222" # 35.0.3
+declare -a nextcloud_hash_sha256=("fdd8fa54265395072fc824f020ef0d685ae5c99239bb12f82773796e288d8939" # 20.0.14
+    "2be2c2eebe42b41fdbb53e82b1dffc82d3324baeff1ce5392de0fd804052404f" # 21.0.7
+    "164c53eaa5ed6d45329935bd33266c16e8a0355541c3c92a39f01af3d359abae" # 22.2.6
+    "fee74cff6fbe70c32ded247705c719aadc83d6d2d158e4fd9ce1b3a8945f7830" # 23.0.12
+    "4d15c3e9c3c71b54c177d483b939101ac44c1a2cc002fe8dbf1cd700807f028b" # 24.0.12
+    "f9552ea261910d993d3712ff9f85e1f48f6e276c7c7c12e78a25519c8ade344a" # 25.0.7
+    "5fa3414784fc856cb4903cc2badd19d7baedd7e5ae1e3a17111d4e26f9ae2a20" # 26.0.13
+    "ffbfd9857bcaaacaea97d709063b7d81132feb41051063ab6c171c95c6daf142" # 27.1.11
+    "593f174f5098c793fb0314fd5847d891ed4e4db908ceba0d4e571544ac855c2d" # 28.0.14
+    "6221c764b63369be6122bc414ee26a25bd9ce466f7d9ab29cd5ddb0c124c8eeb" # 29.0.16
+    "da51e17762785a36c1cf3fe2dc96cb356870695e384485e5980395493c15caf9" # 30.0.17
+    "6f34d623f7c24c5ecb3c165083ddb5d6a10186dbc2fa73a23efda26ec92091a7" # 31.0.14
+    "33e7adbe81c1ad0be61123a0fadc63ae2e392759f0c2557e008863eb69c6453d" # 32.0.15
+    "ff602a1f1ba202f2137f10eecd201d3e80c5d94fd17ab984c688fb1bcb290645" # 33.0.10
+    "d077fdca3dc78ef60b5bbc51182f2a1737aa01e2044d6c23f4e7b72146f5239a" # 34.0.5
+    "d4c926f3523fb3ef9bb89ee78111d5305ffa400d03b346c2a7b0308f7db1e222" # 35.0.3
 )
 
 ## Nextcloud latest release, minor versions
 # For updating to the latest minor version of the latest major version of Nextcloud
-
-# Currently 15 versions (updated as of 10/26/2026) (only version 32 and above will ever change past this date)
 declare -a nextcloud_latest_minor_version=("35.0.2" "35.0.3")
 
 # sha1 values
@@ -226,10 +231,11 @@ declare -a nextcloud_latest_minor_hash_sha256=("2f1dcec6a7cdab70346e80a823ccaaa2
 # Compatibility sheet:
 # https://apps.nextcloud.com/apps/contacts
 #
-# Currently 15 versions (updated as of 10/26/2026) (only version 32 and above will ever change past this date)
-declare -a nextcloud_contacts_version=("4.2.5" "4.2.5" "4.2.5" "4.2.5" "5.5.4" "5.5.4" "5.5.4" "5.5.4" "6.0.7" "7.3.19" "7.3.19" "8.3.21" "8.9.2" "8.9.2" "8.9.2")
+# Currently 16 versions (updated as of 10/26/2026) (only version 32 and above will ever change past this date)
+declare -a nextcloud_contacts_version=("4.0.8" "4.2.5" "4.2.5" "4.2.5" "4.2.5" "5.5.4" "5.5.4" "5.5.4" "5.5.4" "6.0.7" "7.3.19" "7.3.19" "8.3.21" "8.9.2" "8.9.2" "8.9.2")
 # sha1 values
-declare -a nextcloud_contacts_hash_sha1=("f318636decb3b7276c1e63a06de61dcb10f04bbf" # 21.0.7 / 4.2.5
+declare -a nextcloud_contacts_hash_sha1=("9f368bb2be98c5555b7118648f4cc9fa51e8cb30" # 20.0.14 / 4.0.8
+    "f318636decb3b7276c1e63a06de61dcb10f04bbf" # 21.0.7 / 4.2.5
     "f318636decb3b7276c1e63a06de61dcb10f04bbf" # 22.2.6 / 4.2.5
     "f318636decb3b7276c1e63a06de61dcb10f04bbf" # 23.0.12 / 4.2.5
     "f318636decb3b7276c1e63a06de61dcb10f04bbf" # 24.0.12 / 4.2.5
@@ -246,31 +252,33 @@ declare -a nextcloud_contacts_hash_sha1=("f318636decb3b7276c1e63a06de61dcb10f04b
     "9539f80acbdf9a9dd3f3a7006939b785c8bafe18" # 35.0.3 / 8.9.2
 )
 # sha256 values
-declare -a nextcloud_contacts_hash_sha256=("c72f1d934d7546a59ead3dd57804aadf3c3092cf91e9b53d3610ff16aa50df73" # 21.0.7 / 4.2.5
-      "c72f1d934d7546a59ead3dd57804aadf3c3092cf91e9b53d3610ff16aa50df73" # 22.2.6 / 4.2.5
-      "c72f1d934d7546a59ead3dd57804aadf3c3092cf91e9b53d3610ff16aa50df73" # 23.0.12 / 4.2.5
-      "c72f1d934d7546a59ead3dd57804aadf3c3092cf91e9b53d3610ff16aa50df73" # 24.0.12 / 4.2.5
-      "178aa6ec0b06d6bd72ff8eb87ac32ff267e97ccd93246b1eae1b5bb5263a61b0" # 25.0.7 / 5.5.4
-      "178aa6ec0b06d6bd72ff8eb87ac32ff267e97ccd93246b1eae1b5bb5263a61b0" # 26.0.13 / 5.5.4
-      "178aa6ec0b06d6bd72ff8eb87ac32ff267e97ccd93246b1eae1b5bb5263a61b0" # 27.1.11 / 5.5.4
-      "178aa6ec0b06d6bd72ff8eb87ac32ff267e97ccd93246b1eae1b5bb5263a61b0" # 28.0.14 / 5.5.4
-      "29b4942b9b224dcb7e7528fafb6a6094e45593e893dff61e519c34b19bed29a6" # 29.0.16 / 6.0.7
-      "568472420cf212ceeb1dccc044c0bdaa83504ef15251a2c6e39b22b6064a3ab8" # 30.0.17 / 7.3.19
-      "568472420cf212ceeb1dccc044c0bdaa83504ef15251a2c6e39b22b6064a3ab8" # 31.0.14 / 7.3.19
-      "45d12ff526515ce5efc52d8e0d42bd3446a66b9a423ee4eb92ebd44a6b5974c3" # 32.0.15 / 8.3.21
-      "92f7c79c411273045ed6346f6988c05af673c3170a3adaba91a15066b8dce7c5" # 33.0.10 / 8.9.2
-      "92f7c79c411273045ed6346f6988c05af673c3170a3adaba91a15066b8dce7c5" # 34.0.5 / 8.9.2
-      "92f7c79c411273045ed6346f6988c05af673c3170a3adaba91a15066b8dce7c5" # 35.0.3 / 8.9.2
+declare -a nextcloud_contacts_hash_sha256=("f87df055be416cf30f57fa1da1ad1bf9f685426b6dc838b7837ea5d8c635ffca" # 20.0.14 / 4.0.8
+    "c72f1d934d7546a59ead3dd57804aadf3c3092cf91e9b53d3610ff16aa50df73" # 21.0.7 / 4.2.5
+    "c72f1d934d7546a59ead3dd57804aadf3c3092cf91e9b53d3610ff16aa50df73" # 22.2.6 / 4.2.5
+    "c72f1d934d7546a59ead3dd57804aadf3c3092cf91e9b53d3610ff16aa50df73" # 23.0.12 / 4.2.5
+    "c72f1d934d7546a59ead3dd57804aadf3c3092cf91e9b53d3610ff16aa50df73" # 24.0.12 / 4.2.5
+    "178aa6ec0b06d6bd72ff8eb87ac32ff267e97ccd93246b1eae1b5bb5263a61b0" # 25.0.7 / 5.5.4
+    "178aa6ec0b06d6bd72ff8eb87ac32ff267e97ccd93246b1eae1b5bb5263a61b0" # 26.0.13 / 5.5.4
+    "178aa6ec0b06d6bd72ff8eb87ac32ff267e97ccd93246b1eae1b5bb5263a61b0" # 27.1.11 / 5.5.4
+    "178aa6ec0b06d6bd72ff8eb87ac32ff267e97ccd93246b1eae1b5bb5263a61b0" # 28.0.14 / 5.5.4
+    "29b4942b9b224dcb7e7528fafb6a6094e45593e893dff61e519c34b19bed29a6" # 29.0.16 / 6.0.7
+    "568472420cf212ceeb1dccc044c0bdaa83504ef15251a2c6e39b22b6064a3ab8" # 30.0.17 / 7.3.19
+    "568472420cf212ceeb1dccc044c0bdaa83504ef15251a2c6e39b22b6064a3ab8" # 31.0.14 / 7.3.19
+    "45d12ff526515ce5efc52d8e0d42bd3446a66b9a423ee4eb92ebd44a6b5974c3" # 32.0.15 / 8.3.21
+    "92f7c79c411273045ed6346f6988c05af673c3170a3adaba91a15066b8dce7c5" # 33.0.10 / 8.9.2
+    "92f7c79c411273045ed6346f6988c05af673c3170a3adaba91a15066b8dce7c5" # 34.0.5 / 8.9.2
+    "92f7c79c411273045ed6346f6988c05af673c3170a3adaba91a15066b8dce7c5" # 35.0.3 / 8.9.2
 )
 
 ## Nextcloud Calendar
 # Compatibility sheet:
 # https://apps.nextcloud.com/apps/calendar
 #
-# Currently 15 versions (updated as of 10/26/2026) (only version 32 and above will ever change past this date)
-declare -a nextcloud_calendar_version=("3.3.3" "3.5.9" "3.5.9" "3.5.9" "4.6.8" "4.7.20" "4.7.20" "4.7.20" "4.7.20" "5.5.24" "5.5.24" "6.6.4" "6.6.4" "6.6.4" "6.6.4")
+# Currently 16 versions (updated as of 10/26/2026) (only version 32 and above will ever change past this date)
+declare -a nextcloud_calendar_version=("3.0.6" "3.3.3" "3.5.9" "3.5.9" "3.5.9" "4.6.8" "4.7.20" "4.7.20" "4.7.20" "4.7.20" "5.5.24" "5.5.24" "6.6.4" "6.6.4" "6.6.4" "6.6.4")
 # sha1 values
-declare -a nextcloud_calendar_hash_sha1=("2bbb534d95fe1e0a7368ca3a7c10d6374705a6c1" # 21.0.7 / 3.3.3
+declare -a nextcloud_calendar_hash_sha1=("ca49bb1ce23f20e10911e39055fd59d7f7a84c30" # 20.0.14 / 3.0.6
+    "2bbb534d95fe1e0a7368ca3a7c10d6374705a6c1" # 21.0.7 / 3.3.3
     "cb3b4df6c9aa99bfc055ab56ba4b7fdcd8e4629d" # 22.2.6 / 3.5.9
     "cb3b4df6c9aa99bfc055ab56ba4b7fdcd8e4629d" # 23.0.12 / 3.5.9
     "cb3b4df6c9aa99bfc055ab56ba4b7fdcd8e4629d" # 24.0.12 / 3.5.9
@@ -287,31 +295,33 @@ declare -a nextcloud_calendar_hash_sha1=("2bbb534d95fe1e0a7368ca3a7c10d6374705a6
     "587cba617e9557d6963ad651272e673dc0dfd4ba" # 35.0.3 / 6.6.4
 )
 # sha256 values
-declare -a nextcloud_calendar_hash_sha256=("f7d7ee968d03ee4950c99f02a4c9afacb58fac2b0e97ef3b2b56bbbe6a5aceca" # 21.0.7 / 3.3.3
-      "024b68d8eb7e795188928c5de5b7ba490cec75810aee3f2558ada6b3c4c8cb36" # 22.2.6 / 3.5.9
-      "024b68d8eb7e795188928c5de5b7ba490cec75810aee3f2558ada6b3c4c8cb36" # 23.0.12 / 3.5.9
-      "024b68d8eb7e795188928c5de5b7ba490cec75810aee3f2558ada6b3c4c8cb36" # 24.0.12 / 3.5.9
-      "3c0f3a57241eea547ce8052aa143f5c9ddbb8211a2db655a64235db57548691a" # 25.0.7 / 4.6.8
-      "f62b43853dfc1fc971b4ffe5992cedc499e8ed7dc118265cfdfe8c1531d4a912" # 26.0.13 / 4.7.20
-      "f62b43853dfc1fc971b4ffe5992cedc499e8ed7dc118265cfdfe8c1531d4a912" # 27.1.11 / 4.7.20
-      "f62b43853dfc1fc971b4ffe5992cedc499e8ed7dc118265cfdfe8c1531d4a912" # 28.0.14 / 4.7.20
-      "f62b43853dfc1fc971b4ffe5992cedc499e8ed7dc118265cfdfe8c1531d4a912" # 29.0.16 / 4.7.20
-      "9a4e1b869aa478317363cb0876a5d128aa584e427216d2cbfb808215f5c296a8" # 30.0.17 / 5.5.24
-      "9a4e1b869aa478317363cb0876a5d128aa584e427216d2cbfb808215f5c296a8" # 31.0.14 / 5.5.24
-      "0557b6b5852a467cf3f746e59d56478d227f78bf7a66357b30dfc10cae4c7e3c" # 32.0.15 / 6.6.4
-      "0557b6b5852a467cf3f746e59d56478d227f78bf7a66357b30dfc10cae4c7e3c" # 33.0.10 / 6.6.4
-      "0557b6b5852a467cf3f746e59d56478d227f78bf7a66357b30dfc10cae4c7e3c" # 34.0.5 / 6.6.4
-      "0557b6b5852a467cf3f746e59d56478d227f78bf7a66357b30dfc10cae4c7e3c" # 35.0.3 / 6.6.4
+declare -a nextcloud_calendar_hash_sha256=("d23dd3154ce77c7f0e97098235c1158a8e7d8f2b72a8d92a32fe077f2e9b0f59" # 20.0.14 / 3.0.6
+    "f7d7ee968d03ee4950c99f02a4c9afacb58fac2b0e97ef3b2b56bbbe6a5aceca" # 21.0.7 / 3.3.3
+    "024b68d8eb7e795188928c5de5b7ba490cec75810aee3f2558ada6b3c4c8cb36" # 22.2.6 / 3.5.9
+    "024b68d8eb7e795188928c5de5b7ba490cec75810aee3f2558ada6b3c4c8cb36" # 23.0.12 / 3.5.9
+    "024b68d8eb7e795188928c5de5b7ba490cec75810aee3f2558ada6b3c4c8cb36" # 24.0.12 / 3.5.9
+    "3c0f3a57241eea547ce8052aa143f5c9ddbb8211a2db655a64235db57548691a" # 25.0.7 / 4.6.8
+    "f62b43853dfc1fc971b4ffe5992cedc499e8ed7dc118265cfdfe8c1531d4a912" # 26.0.13 / 4.7.20
+    "f62b43853dfc1fc971b4ffe5992cedc499e8ed7dc118265cfdfe8c1531d4a912" # 27.1.11 / 4.7.20
+    "f62b43853dfc1fc971b4ffe5992cedc499e8ed7dc118265cfdfe8c1531d4a912" # 28.0.14 / 4.7.20
+    "f62b43853dfc1fc971b4ffe5992cedc499e8ed7dc118265cfdfe8c1531d4a912" # 29.0.16 / 4.7.20
+    "9a4e1b869aa478317363cb0876a5d128aa584e427216d2cbfb808215f5c296a8" # 30.0.17 / 5.5.24
+    "9a4e1b869aa478317363cb0876a5d128aa584e427216d2cbfb808215f5c296a8" # 31.0.14 / 5.5.24
+    "0557b6b5852a467cf3f746e59d56478d227f78bf7a66357b30dfc10cae4c7e3c" # 32.0.15 / 6.6.4
+    "0557b6b5852a467cf3f746e59d56478d227f78bf7a66357b30dfc10cae4c7e3c" # 33.0.10 / 6.6.4
+    "0557b6b5852a467cf3f746e59d56478d227f78bf7a66357b30dfc10cae4c7e3c" # 34.0.5 / 6.6.4
+    "0557b6b5852a467cf3f746e59d56478d227f78bf7a66357b30dfc10cae4c7e3c" # 35.0.3 / 6.6.4
 )
 
 ## Nextcloud user_external
 # Compatibility sheet:
 # https://apps.nextcloud.com/apps/user_external
 #
-# Currently 15 versions (updated as of 10/26/2026) (only version 32 and above will ever change past this date)
-declare -a nextcloud_user_external_version=("2.1.0" "3.1.0" "3.1.0" "3.1.0" "3.4.0" "3.4.0" "3.4.0" "3.4.0" "3.4.0" "3.4.0" "4.0.0" "4.0.0" "4.0.0" "4.0.0" "4.0.0")
+# Currently 16 versions (updated as of 10/26/2026) (only version 32 and above will ever change past this date)
+declare -a nextcloud_user_external_version=("1.0.0" "2.1.0" "3.1.0" "3.1.0" "3.1.0" "3.4.0" "3.4.0" "3.4.0" "3.4.0" "3.4.0" "3.4.0" "4.0.0" "4.0.0" "4.0.0" "4.0.0" "4.0.0")
 # sha1 values
-declare -a nextcloud_user_external_hash_sha1=("6e5afe7f36f398f864bfdce9cad72200e70322aa" # 21.0.7 / 2.1.0
+declare -a nextcloud_user_external_hash_sha1=("3bf2609061d7214e7f0f69dd8883e55c4ec8f50a" # 20.0.14 / 1.0.0
+    "6e5afe7f36f398f864bfdce9cad72200e70322aa" # 21.0.7 / 2.1.0
     "22cabc88b6fc9c26dad3b46be1a652979c9fcf15" # 22.2.6 / 3.1.0
     "22cabc88b6fc9c26dad3b46be1a652979c9fcf15" # 23.0.12 / 3.1.0
     "22cabc88b6fc9c26dad3b46be1a652979c9fcf15" # 24.0.12 / 3.1.0
@@ -328,21 +338,22 @@ declare -a nextcloud_user_external_hash_sha1=("6e5afe7f36f398f864bfdce9cad72200e
     "214497dd8691f279ba3740797c565310f0793054" # 35.0.3 / 4.0.0
 )
 # sha256 values
-declare -a nextcloud_user_external_hash_sha256=("79d400c05737ea3512faf0ab77411dd5da9c830341e59b1a98b86775c92acf19" # 21.0.7 / 2.1.0
-      "8bb7db302b25045f70317823b64cc66b684d5bdf7d68817840169bdc726ce6dc" # 22.2.6 / 3.1.0
-      "8bb7db302b25045f70317823b64cc66b684d5bdf7d68817840169bdc726ce6dc" # 23.0.12 / 3.1.0
-      "8bb7db302b25045f70317823b64cc66b684d5bdf7d68817840169bdc726ce6dc" # 24.0.12 / 3.1.0
-      "5a7fbed5da3cbe335f753027b662179c92c17fb37babc875e9e285d8a13d47f3" # 25.0.7 / 3.4.0
-      "5a7fbed5da3cbe335f753027b662179c92c17fb37babc875e9e285d8a13d47f3" # 26.0.13 / 3.4.0
-      "5a7fbed5da3cbe335f753027b662179c92c17fb37babc875e9e285d8a13d47f3" # 27.1.11 / 3.4.0
-      "5a7fbed5da3cbe335f753027b662179c92c17fb37babc875e9e285d8a13d47f3" # 28.0.14 / 3.4.0
-      "5a7fbed5da3cbe335f753027b662179c92c17fb37babc875e9e285d8a13d47f3" # 29.0.16 / 3.4.0
-      "5a7fbed5da3cbe335f753027b662179c92c17fb37babc875e9e285d8a13d47f3" # 30.0.17 / 3.4.0
-      "f1f98c577bd02177fe74e9199f8e50d0c288ffa94bb50a227101a5ba0633c529" # 31.0.14 / 4.0.0
-      "f1f98c577bd02177fe74e9199f8e50d0c288ffa94bb50a227101a5ba0633c529" # 32.0.15 / 4.0.0
-      "f1f98c577bd02177fe74e9199f8e50d0c288ffa94bb50a227101a5ba0633c529" # 33.0.10 / 4.0.0
-      "f1f98c577bd02177fe74e9199f8e50d0c288ffa94bb50a227101a5ba0633c529" # 34.0.5 / 4.0.0
-      "f1f98c577bd02177fe74e9199f8e50d0c288ffa94bb50a227101a5ba0633c529" # 35.0.3 / 4.0.0
+declare -a nextcloud_user_external_hash_sha256=("11405eaca332dac9af06702c1aa357be61362df4cd24746fdd24d0f7eebdf231" # 20.0.14 / 1.0.0
+    "79d400c05737ea3512faf0ab77411dd5da9c830341e59b1a98b86775c92acf19" # 21.0.7 / 2.1.0
+    "8bb7db302b25045f70317823b64cc66b684d5bdf7d68817840169bdc726ce6dc" # 22.2.6 / 3.1.0
+    "8bb7db302b25045f70317823b64cc66b684d5bdf7d68817840169bdc726ce6dc" # 23.0.12 / 3.1.0
+    "8bb7db302b25045f70317823b64cc66b684d5bdf7d68817840169bdc726ce6dc" # 24.0.12 / 3.1.0
+    "5a7fbed5da3cbe335f753027b662179c92c17fb37babc875e9e285d8a13d47f3" # 25.0.7 / 3.4.0
+    "5a7fbed5da3cbe335f753027b662179c92c17fb37babc875e9e285d8a13d47f3" # 26.0.13 / 3.4.0
+    "5a7fbed5da3cbe335f753027b662179c92c17fb37babc875e9e285d8a13d47f3" # 27.1.11 / 3.4.0
+    "5a7fbed5da3cbe335f753027b662179c92c17fb37babc875e9e285d8a13d47f3" # 28.0.14 / 3.4.0
+    "5a7fbed5da3cbe335f753027b662179c92c17fb37babc875e9e285d8a13d47f3" # 29.0.16 / 3.4.0
+    "5a7fbed5da3cbe335f753027b662179c92c17fb37babc875e9e285d8a13d47f3" # 30.0.17 / 3.4.0
+    "f1f98c577bd02177fe74e9199f8e50d0c288ffa94bb50a227101a5ba0633c529" # 31.0.14 / 4.0.0
+    "f1f98c577bd02177fe74e9199f8e50d0c288ffa94bb50a227101a5ba0633c529" # 32.0.15 / 4.0.0
+    "f1f98c577bd02177fe74e9199f8e50d0c288ffa94bb50a227101a5ba0633c529" # 33.0.10 / 4.0.0
+    "f1f98c577bd02177fe74e9199f8e50d0c288ffa94bb50a227101a5ba0633c529" # 34.0.5 / 4.0.0
+    "f1f98c577bd02177fe74e9199f8e50d0c288ffa94bb50a227101a5ba0633c529" # 35.0.3 / 4.0.0
 )
 
 #########
@@ -415,9 +426,9 @@ declare -a nextcloud_user_external_hash_sha256=("79d400c05737ea3512faf0ab77411dd
 # Nextcloud user_external App
 #for i in "${!nextcloud_user_external_version[@]}"; do
 #    echo "Testing Nextcloud user_external SHAs for version" "${nextcloud_user_external_version[$i]}"
-    # 2.1.0 uses a different repo, but still hosted by Nextcloud
-#    if [[ ${nextcloud_user_external_version[$i]} == "2.1.0" ]]; then
-#        wget_verify_all "https://github.com/nextcloud/user_external/releases/download/v${nextcloud_user_external_version[$i]}/user_external-2.1.0.tar.gz" "${nextcloud_user_external_hash_sha1[$i]}" "${nextcloud_user_external_hash_sha256[$i]}" /tmp/user_external-${nextcloud_user_external_version[$i]}.tgz "false" "false"
+    # 1.0.0 && 2.1.0 uses a different repo, but still hosted by Nextcloud
+#    if [[ ${nextcloud_user_external_version[$i]} == "2.1.0" || ${nextcloud_user_external_version[$i]} == "1.0.0" ]]; then
+#        wget_verify_all "https://github.com/nextcloud/user_external/releases/download/v${nextcloud_user_external_version[$i]}/user_external-${nextcloud_user_external_version[$i]}.tar.gz" "${nextcloud_user_external_hash_sha1[$i]}" "${nextcloud_user_external_hash_sha256[$i]}" /tmp/user_external-${nextcloud_user_external_version[$i]}.tgz "false" "false"
 #    else
 #        wget_verify_all "https://github.com/nextcloud-releases/user_external/releases/download/v${nextcloud_user_external_version[$i]}/user_external-v${nextcloud_user_external_version[$i]}.tar.gz" "${nextcloud_user_external_hash_sha1[$i]}" "${nextcloud_user_external_hash_sha256[$i]}" /tmp/user_external-${nextcloud_user_external_version[$i]}.tgz "false" "false"
 #    fi

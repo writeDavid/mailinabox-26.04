@@ -19,7 +19,7 @@ echo "Installing Nextcloud Core & Apps (contacts / calendars / user_external)...
 #   for whether it supports the version of PHP available on this machine.
 # * Since Nextcloud only supports upgrades from consecutive major versions,
 #   we automatically install intermediate versions.
-# * We exclusively use the tools/hash_cache.sh script to coorindate the
+# * We exclusively use the tools/hash_cache.sh script to coordinate the
 #   installation & upgrade process.
 #
 # Nextcloud Apps
@@ -31,21 +31,19 @@ echo "Installing Nextcloud Core & Apps (contacts / calendars / user_external)...
 # * Again, we coordinate the installation & upgrade process using the tools/hash_cache.sh
 #   script, matching compatible versions of the apps with the core installation
 #
-# Legacy Code Considerations
-# --------------
-# * Legacy owncloud versions were never deployed on MiaB 22.04 versions
-# * We are not using the old php PPA on Ubuntu 26.04
-# * This code will work for another ~35 years or so until Nextcloud hits v100,
-#   so we will need another refactor for Ubuntu 60.04, 62.04 or 64.04
-
 # Install dependencies for Nextcloud
+# * Deprecated php8.5-imap for testing
+# * Opting to use built-in php packages from Ubuntu
+# * PPA is still used for migrations
 apt_install curl php"${PHP_VER}" php"${PHP_VER}"-fpm \
-	php"${PHP_VER}"-cli php"${PHP_VER}"-sqlite3 php"${PHP_VER}"-gd php"${PHP_VER}"-imap php"${PHP_VER}"-curl \
-	php"${PHP_VER}"-dev php"${PHP_VER}"-gd php"${PHP_VER}"-xml php"${PHP_VER}"-mbstring php"${PHP_VER}"-zip php"${PHP_VER}"-apcu \
+	php"${PHP_VER}"-cli php"${PHP_VER}"-sqlite3 php"${PHP_VER}"-gd php"${PHP_VER}"-curl php"${PHP_VER}"-dev \
+	php"${PHP_VER}"-gd php"${PHP_VER}"-xml php"${PHP_VER}"-mbstring php"${PHP_VER}"-zip php"${PHP_VER}"-apcu \
 	php"${PHP_VER}"-intl php"${PHP_VER}"-imagick php"${PHP_VER}"-gmp php"${PHP_VER}"-bcmath
 
-# Variable declaration
+# Constants & variable declaration
 # * Not necessary, but helps keep things organized
+# * Constants are fully uppercase
+# * Variables are fully lowercase
 TOTAL_NEXTCLOUD_VERSIONS=$(echo "${#nextcloud_version[*]}")
 TOTAL_NEXTCLOUD_MINOR_VERSIONS=$(echo "${#nextcloud_latest_minor_version[*]}")
 CURRENT_NEXTCLOUD_MAJOR_VERSION=$(echo "${nextcloud_version[-1]}")
@@ -57,12 +55,212 @@ CURRENT_NEXTCLOUD_VER=""
 PHP_CHECK=""
 PHP_PACKAGE=""
 REPAIR_CHECK=false
+REPAIR_LIMIT=3
 
+## Functions
+#
+## Nextcloud installation
+# * We pass the CURRENT_NEXTCLOUD_INDEX
+InstallNextcloud() {
+
+    latest_flag=${1:-}
+
+    if [[ ${latest_flag}="-1" ]]; then
+        $CURRENT_NEXTCLOUD_INDEX="-1"
+    fi
+
+    # Clear the repair flag
+    REPAIR_CHECK=false
+
+    echo
+    echo "Upgrading to Nextcloud v${nextcloud_version[$CURRENT_NEXTCLOUD_INDEX]:0:2}"
+    echo
+
+    # test break for parameter test
+    exit 0
+
+    # Download and verify
+    echo "----- downloading nextcloud core"
+    wget_verify "https://download.nextcloud.com/server/releases/nextcloud-${nextcloud_version[$CURRENT_NEXTCLOUD_INDEX]}.zip" "${nextcloud_hash_sha256[$CURRENT_NEXTCLOUD_INDEX]}" /tmp/nextcloud.zip
+
+    # Remove the current owncloud/Nextcloud
+    rm -rf /usr/local/lib/owncloud
+
+    # Extract ownCloud/Nextcloud
+    unzip -q /tmp/nextcloud.zip -d /usr/local/lib
+    mv /usr/local/lib/nextcloud /usr/local/lib/owncloud
+    rm -f /tmp/nextcloud.zip
+
+    # The apps we actually want are not in Nextcloud core. Download the releases from
+    # their github repositories.
+    mkdir -p /usr/local/lib/owncloud/apps
+
+    echo "---------- downloading contacts app"
+    wget_verify "https://github.com/nextcloud-releases/contacts/releases/download/v${nextcloud_contacts_version[$CURRENT_NEXTCLOUD_INDEX]}/contacts-v${nextcloud_contacts_version[$CURRENT_NEXTCLOUD_INDEX]}.tar.gz" "${nextcloud_contacts_hash_sha256[$CURRENT_NEXTCLOUD_INDEX]}" /tmp/contacts.tgz
+    tar xf /tmp/contacts.tgz -C /usr/local/lib/owncloud/apps/
+    rm /tmp/contacts.tgz
+
+    echo "---------- downloading calendar app"
+    wget_verify "https://github.com/nextcloud-releases/calendar/releases/download/v${nextcloud_calendar_version[$CURRENT_NEXTCLOUD_INDEX]}/calendar-v${nextcloud_calendar_version[$CURRENT_NEXTCLOUD_INDEX]}.tar.gz" "${nextcloud_calendar_hash_sha256[$CURRENT_NEXTCLOUD_INDEX]}" /tmp/calendar.tgz
+    tar xf /tmp/calendar.tgz -C /usr/local/lib/owncloud/apps/
+    rm /tmp/calendar.tgz
+
+    echo "---------- downloading user_external app"
+    # 1.0.0 && 2.1.0 uses a different repo, but still hosted by Nextcloud
+    if [[ ${nextcloud_user_external_version[$CURRENT_NEXTCLOUD_INDEX]} == "2.1.0" || ${nextcloud_user_external_version[$CURRENT_NEXTCLOUD_INDEX]} == "1.0.0" ]]; then
+        wget_verify "https://github.com/nextcloud/user_external/releases/download/v${nextcloud_user_external_version[$CURRENT_NEXTCLOUD_INDEX]}/user_external-${nextcloud_user_external_version[$CURRENT_NEXTCLOUD_INDEX]}.tar.gz" "${nextcloud_user_external_hash_sha256[$CURRENT_NEXTCLOUD_INDEX]}" /tmp/user_external.tgz
+    else
+        wget_verify "https://github.com/nextcloud-releases/user_external/releases/download/v${nextcloud_user_external_version[$CURRENT_NEXTCLOUD_INDEX]}/user_external-v${nextcloud_user_external_version[$CURRENT_NEXTCLOUD_INDEX]}.tar.gz" "${nextcloud_user_external_hash_sha256[$CURRENT_NEXTCLOUD_INDEX]}" /tmp/user_external.tgz
+    fi
+    tar -xf /tmp/user_external.tgz -C /usr/local/lib/owncloud/apps/
+    rm /tmp/user_external.tgz
+
+    # Fix weird permissions.
+    chmod 750 /usr/local/lib/owncloud/{apps,config}
+
+    # Create a symlink to the config.php in STORAGE_ROOT (for upgrades we're restoring the symlink we previously
+    # put in, and in new installs we're creating a symlink and will create the actual config later).
+    ln -sf "$STORAGE_ROOT/owncloud/config.php" /usr/local/lib/owncloud/config/config.php
+
+    # Make sure permissions are correct or the upgrade step won't run.
+    # $STORAGE_ROOT/owncloud may not yet exist, so use -f to suppress
+    # that error.
+    chown -f -R www-data:www-data "$STORAGE_ROOT/owncloud" /usr/local/lib/owncloud || /bin/true
+
+    # If this isn't a new installation, immediately run the upgrade script
+    if [ -e "$STORAGE_ROOT/owncloud/owncloud.db" ]; then
+        UpgradeDatabase
+    fi
+}
+
+UpgradeDatabase() {
+
+    # * Nextcloud occ upgrades don't need as many php modules
+    # * After testing, below are the absolute minimum required to allow
+    #   upgrades without issues
+
+    echo "----- checking for compatible php modules"
+
+    PHP_CHECK=$(echo "php${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}-cli")
+    echo "---------- expecting: $PHP_CHECK"
+
+    PHP_PACKAGE=$(dpkg --get-selections | awk -v pat="$PHP_CHECK" '$0~pat { print $1 }')
+
+    echo "---------- installed: $PHP_PACKAGE"
+
+    if [ ! "$PHP_PACKAGE" == php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}"-cli ]; then
+
+        echo "---------- installing compatible php modules"
+
+        apt_install php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}"-cli php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}"-sqlite3 \
+                    php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}"-apcu php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}"-xml \
+                    php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}"-gd php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}"-zip \
+                    php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}"-curl php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}"-mbstring \
+                    php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}"-common php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}"-opcache \
+                    php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}"-readline
+    else
+        echo "---------- compatible php modules already installed"
+    fi
+
+    echo "----- placing database in maintenance mode"
+    # Explictly place Nextcloud in Maintenance Mode
+    sudo -u www-data php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ maintenance:mode --on
+
+    echo "----- starting database upgrade"
+    # Start the upgrade
+    sudo -u www-data php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ upgrade -vvv
+
+    UPGRADE_CHECK=$(sudo -u www-data php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ status --output=json | jq '.["needsDbUpgrade"]')
+    MAINTENANCE_CHECK=$(sudo -u www-data php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ status --output=json | jq '.["maintenance"]')
+
+    if [ "$UPGRADE_CHECK" = false ]; then
+        echo "----- upgrade successful"
+
+        echo "----- updating database schema"
+  		# Update database layout to match the new version of Nextcloud
+        sudo -u www-data php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ db:add-missing-columns --no-interaction -vvv
+  		sudo -u www-data php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ db:add-missing-indices --no-interaction -vvv
+  		sudo -u www-data php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ db:add-missing-primary-keys --no-interaction -vvv
+
+  		# Run conversion to BigInt identifiers,this process may take some time on large tables.
+  		sudo -u www-data php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ db:convert-filecache-bigint --no-interaction -vvv
+
+        echo "----- exiting maintenance mode"
+        # Exit Maintenance Mode
+        sudo -u www-data php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ maintenance:mode --off
+
+        echo "----- force-running post-upgrade background jobs"
+        # Run any additional migrations that this version of Nextcloud has scheduled, post-upgrade
+        sudo -u www-data php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}" --define apc.enable_cli=1 -f /usr/local/lib/owncloud/cron.php
+
+    else
+        RepairDatabase
+    fi
+}
+
+RepairDatabase() {
+
+    # Attempting to repair the database
+    echo "----- upgrade failed"
+
+    # Check if we are allowed to make another repair attempt
+    if [ "REPAIR_LIMIT" -gt 0 ]; then
+
+        # Check to see if we are still in Maintenance Mode
+        # Place db into Maintenance Mode for the repair
+        if [ "$MAINTENANCE_CHECK" = false ]; then
+            echo "----- re-entering maintenance mode"
+            sudo -u www-data php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ maintenance:mode --on
+        fi
+
+        echo "----- attempting database repair"
+        # Explictly attempt to repair the database
+        sudo -u www-data php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ maintenance:repair --no-interaction -vvv
+
+        echo "----- exiting maintenance mode"
+        # Turn off Maintenance Mode
+        sudo -u www-data php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ maintenance:mode --off
+
+        echo "----- restarting upgrade"
+        # We will attempt a reinstall
+        REPAIR_CHECK=true
+    else
+        echo "----- exiting maintenance mode"
+        # Turn off Maintenance Mode
+        sudo -u www-data php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ maintenance:mode --off
+
+        DB_STATUS=$(sudo -u www-data php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ status --output=json)
+
+        # We are exiting the script. Give the User diagnostic information to post on the forum
+        echo
+        echo "Repair Limit reached; exiting script"
+        echo "NOTE: We made a backup before we started, located here: $BACKUP_DIRECTORY"
+        echo "Please post the below diagnostic information on the Mail-in-a-Box Discourse Forum"
+        echo "https://discourse.mailinabox.email/"
+        echo
+        echo "Subject: ERROR - Nextcloud REPAIR_LIMIT reached"
+        echo
+        echo "Diagnostic information:"
+        echo "-----"
+        echo "Current Nextcloud Version: $CURRENT_NEXTCLOUD_VER"
+        echo "PV: $PULLED_NEXTCLOUD_VER"
+        echo "PHP Expected: php${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}"
+        echo "PHP Installed: $PHP_PACKAGE"
+        echo "DB_STATUS: $DB_STATUS"
+        echo "-----"
+        echo
+
+        exit 1
+    fi
+}
+
+## START OF SCRIPT
+#
 # If config.php exists, get version number, otherwise CURRENT_NEXTCLOUD_VER is empty.
 if [ -f "$STORAGE_ROOT/owncloud/config.php" ]; then
 
     # Pull the current version & drop the explicit sub-version
-    # (35.0.2.3 becomes 35.0.2)
+    # (e.g. 35.0.2.3 becomes 35.0.2)
 	PULLED_NEXTCLOUD_VER=$(php"$PHP_VER" -r "include(\"$STORAGE_ROOT/owncloud/config.php\"); echo(\$CONFIG['version']);")
 	CURRENT_NEXTCLOUD_VER="${PULLED_NEXTCLOUD_VER%.*}"
 
@@ -74,14 +272,20 @@ if [ -f "$STORAGE_ROOT/owncloud/config.php" ]; then
     # Determine how many major or minor version upgrades need to be applied to the current database
     for version in "${!nextcloud_version[@]}"; do
 
-        # Major version check
+        # Find what major version we are on
         if [[ "${CURRENT_NEXTCLOUD_VER:0:2}" == "${nextcloud_version[$version]:0:2}" ]]; then
 
+            # Set the number of upgrades needed (not used in logic, just informational)
+            # (e.g. Nextcloud version 35 = (16 total versions) - (15 (index of latest version, since bash arrays start at 0)) - (1 to offset the index starting point of 0))
+            # (e.g. Nextcloud version 27 = 16 - 7 - 1 = 8 db upgrades needed)
+            # (e.g. Nextcloud version 31 = 16 - 11 - 1 = 4 db upgrades needed)
             DATABASE_UPGRADES_NEEDED=$(($TOTAL_NEXTCLOUD_VERSIONS - $version - 1))
+            # Set the INDEX value to the index number in the nextcloud_version array, to be referenced later, like a bookmark
             CURRENT_NEXTCLOUD_INDEX=$version
 
             # If already on the latest major version, how many minor upgrades are needed
-            if [[ "${CURRENT_NEXTCLOUD_VER}" == ${nextcloud_version[-1]} ]]; then
+            if [[ "${CURRENT_NEXTCLOUD_VER:0:2}" == ${nextcloud_version[-1]:0:2} ]]; then
+
                 # Loop through all minor versions
                 for minor_version in "${!nextcloud_latest_minor_version[@]}"; do
 
@@ -91,19 +295,30 @@ if [ -f "$STORAGE_ROOT/owncloud/config.php" ]; then
                         # Checks if what it found, happens to also be the latest minor version
                         # If it IS, we are fully updated
                         if [[ "${CURRENT_NEXTCLOUD_VER}" == ${nextcloud_latest_minor_version[-1]} ]]; then
+
                             echo "----------"
                             echo "Your Nextcloud is already fully updated"
                             echo "----------"
                             echo "If you are testing, manually set your CURRENT_NEXTCLOUD_VER variable"
-                            echo "Per Nextcloud, downgrading your Database is NOT supported"
+                            echo "NOTE: Downgrading your Database is NOT supported"
                         else
+
                             MINOR_DB_UPGRADES_NEEDED=$(($TOTAL_NEXTCLOUD_MINOR_VERSIONS - $minor_version - 1))
+
+                            echo "----------"
+                            echo "Your Nextcloud instance is outdated"
+                            echo "----------"
                             echo "Nextcloud v${CURRENT_NEXTCLOUD_VER:0:2} requires ${MINOR_DB_UPGRADES_NEEDED} minor version upgrade(s)"
                         fi
                     fi
                 done
             else
+
+                echo "----------"
+                echo "Your Nextcloud instance is outdated"
+                echo "----------"
                 echo "Nextcloud v${CURRENT_NEXTCLOUD_VER:0:2} requires ${DATABASE_UPGRADES_NEEDED} major version upgrade(s)"
+                echo "You will automatically be upgraded to the latest version of Nextcloud ${nextcloud_version[-1]:0:2}: v${nextcloud_latest_minor_version[-1]}"
             fi
         fi
     done
@@ -111,7 +326,7 @@ else
 	CURRENT_NEXTCLOUD_VER=""
 fi
 
-# If the Nextcloud directory is missing (never been installed before, or the nextcloud version to be installed is different
+# If the Nextcloud directory is missing (never been installed before), or the Nextcloud version to be installed is different
 # from the version currently installed, do the install/upgrade
 if [ ! -d /usr/local/lib/owncloud/ ] || [[ ! ${CURRENT_NEXTCLOUD_VER} == ${CURRENT_NEXTCLOUD_MAJOR_VERSION} ]]; then
 
@@ -144,9 +359,6 @@ if [ ! -d /usr/local/lib/owncloud/ ] || [[ ! ${CURRENT_NEXTCLOUD_VER} == ${CURRE
 			sed -i -e '/logtimezone/d' "$STORAGE_ROOT/owncloud/config.php"
 		fi
 
-        # Experiemental support for upgrading could be added, since our PPA still pushes updates to PHP 5.6 && PHP 7.4
-        # This is such an edge case though, so probably won't be worth the effort, opting to instead, adhere to the below logic
-        # and previous mentality regarding MiaB upgrades
 		if [[ ${CURRENT_NEXTCLOUD_VER} =~ ^[89] ]]; then
 			echo "Upgrades from Mail-in-a-Box prior to v0.28 (dated July 30, 2018) with Nextcloud < 13.0.6 (you have ownCloud 8 or 9) are not supported. Upgrade to Mail-in-a-Box version v0.30 first. Setup will continue, but skip the Nextcloud migration."
 			return 0
@@ -160,258 +372,41 @@ if [ ! -d /usr/local/lib/owncloud/ ] || [[ ! ${CURRENT_NEXTCLOUD_VER} == ${CURRE
 
         # Install Nextcloud major versions in a loop, until we are updated
         # Then install the latest minor version if it isn't the same
-        while [ ! ${CURRENT_NEXTCLOUD_VER} == ${CURRENT_NEXTCLOUD_MAJOR_VERSION} ]; do
+        if [ ! ${CURRENT_NEXTCLOUD_VER} == ${CURRENT_NEXTCLOUD_MAJOR_VERSION} ]; then
             # By setting the $version to CURRENT_NEXTCLOUD_INDEX=$version, we can pull every hash needed
             # for each installation, from the hash_cache.sh arrays
 
             # Install Major versions until we are on the latest major version
+            # NOTE:
+            # * If we enter this while loop, and there are no errors, we will ALWAYS end on
+            #   the latest minor version of the latest major version of Nextcloud
             while [ ! ${CURRENT_NEXTCLOUD_VER:0:2} == ${CURRENT_NEXTCLOUD_MAJOR_VERSION:0:2} ]; do
 
                 # Bump the index for the next latest install, if we aren't attempting a reinstall
                 if [ "$REPAIR_CHECK" = false ]; then
                     CURRENT_NEXTCLOUD_INDEX=$((CURRENT_NEXTCLOUD_INDEX + 1))
+                    REPAIR_LIMIT=3
+                else
+                    # Decrease the limit of repairs
+                    REPAIR_LIMIT=$((--REPAIR_LIMIT))
                 fi
 
-                # Clear the repair flag
-                REPAIR_CHECK=false
-
-                echo
-                echo "Upgrading to Nextcloud v${nextcloud_version[$CURRENT_NEXTCLOUD_INDEX]:0:2}"
-                echo
-
-               	# Download and verify
-                echo "----- downloading nextcloud core"
-               	wget_verify "https://download.nextcloud.com/server/releases/nextcloud-${nextcloud_version[$CURRENT_NEXTCLOUD_INDEX]}.zip" "${nextcloud_hash_sha1[$CURRENT_NEXTCLOUD_INDEX]}" /tmp/nextcloud.zip
-
-               	# Remove the current owncloud/Nextcloud
-               	rm -rf /usr/local/lib/owncloud
-
-               	# Extract ownCloud/Nextcloud
-               	unzip -q /tmp/nextcloud.zip -d /usr/local/lib
-               	mv /usr/local/lib/nextcloud /usr/local/lib/owncloud
-               	rm -f /tmp/nextcloud.zip
-
-               	# The apps we actually want are not in Nextcloud core. Download the releases from
-               	# their github repositories.
-               	mkdir -p /usr/local/lib/owncloud/apps
-
-                echo "---------- downloading contacts app"
-               	wget_verify "https://github.com/nextcloud-releases/contacts/releases/download/v${nextcloud_contacts_version[$CURRENT_NEXTCLOUD_INDEX]}/contacts-v${nextcloud_contacts_version[$CURRENT_NEXTCLOUD_INDEX]}.tar.gz" "${nextcloud_contacts_hash_sha1[$CURRENT_NEXTCLOUD_INDEX]}" /tmp/contacts.tgz
-               	tar xf /tmp/contacts.tgz -C /usr/local/lib/owncloud/apps/
-               	rm /tmp/contacts.tgz
-
-                echo "---------- downloading calendar app"
-               	wget_verify "https://github.com/nextcloud-releases/calendar/releases/download/v${nextcloud_calendar_version[$CURRENT_NEXTCLOUD_INDEX]}/calendar-v${nextcloud_calendar_version[$CURRENT_NEXTCLOUD_INDEX]}.tar.gz" "${nextcloud_calendar_hash_sha1[$CURRENT_NEXTCLOUD_INDEX]}" /tmp/calendar.tgz
-               	tar xf /tmp/calendar.tgz -C /usr/local/lib/owncloud/apps/
-               	rm /tmp/calendar.tgz
-
-                echo "---------- downloading user_external app"
-          		wget_verify "https://github.com/nextcloud-releases/user_external/releases/download/v${nextcloud_user_external_version[$CURRENT_NEXTCLOUD_INDEX]}/user_external-v${nextcloud_user_external_version[$CURRENT_NEXTCLOUD_INDEX]}.tar.gz" "${nextcloud_user_external_hash_sha1[$CURRENT_NEXTCLOUD_INDEX]}" /tmp/user_external.tgz
-          		tar -xf /tmp/user_external.tgz -C /usr/local/lib/owncloud/apps/
-          		rm /tmp/user_external.tgz
-
-                # Fix weird permissions.
-                chmod 750 /usr/local/lib/owncloud/{apps,config}
-
-               	# Create a symlink to the config.php in STORAGE_ROOT (for upgrades we're restoring the symlink we previously
-               	# put in, and in new installs we're creating a symlink and will create the actual config later).
-               	ln -sf "$STORAGE_ROOT/owncloud/config.php" /usr/local/lib/owncloud/config/config.php
-
-               	# Make sure permissions are correct or the upgrade step won't run.
-               	# $STORAGE_ROOT/owncloud may not yet exist, so use -f to suppress
-               	# that error.
-               	chown -f -R www-data:www-data "$STORAGE_ROOT/owncloud" /usr/local/lib/owncloud || /bin/true
-
-                # If this isn't a new installation, immediately run the upgrade script
-            	if [ -e "$STORAGE_ROOT/owncloud/owncloud.db" ]; then
-
-                    # * Nextcloud occ upgrades don't need as many php modules
-                    # * After testing, below are the absolute minimum required to allow
-                    #   upgrades without issues
-
-                    echo "----- checking for compatible php modules"
-
-                    PHP_CHECK=$(echo "php${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}-cli")
-                    echo "---------- expecting: $PHP_CHECK"
-
-                    PHP_PACKAGE=$(dpkg --get-selections | awk -v pat="$PHP_CHECK" '$0~pat { print $1 }')
-
-                    echo "---------- installed: $PHP_PACKAGE"
-
-                    if [ ! "$PHP_PACKAGE" == php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}"-cli ]; then
-
-                        echo "---------- installing compatible php modules"
-
-                        apt_install php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}"-cli php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}"-sqlite3 \
-                                    php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}"-apcu php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}"-xml \
-                                    php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}"-gd php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}"-zip \
-                                    php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}"-curl php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}"-mbstring \
-                                    php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}"-common php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}"-opcache \
-                                    php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}"-readline
-                    else
-                        echo "---------- compatible php modules already installed"
-                    fi
-
-                    echo "----- placing database in maintenance mode"
-                    # Explictly place Nextcloud in Maintenance Mode
-                    sudo -u www-data php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ maintenance:mode --on
-
-                    echo "----- starting database upgrade"
-                    # Start the upgrade
-                    sudo -u www-data php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ upgrade -vvv
-
-                    UPGRADE_CHECK=$(sudo -u www-data php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ status --output=json | jq '.["needsDbUpgrade"]')
-                    MAINTENANCE_CHECK=$(sudo -u www-data php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ status --output=json | jq '.["maintenance"]')
-
-                    if [ "$UPGRADE_CHECK" = false ]; then
-                        echo "----- upgrade successful"
-
-                        echo "----- updating database schema"
-                  		# Update database layout to match the new version of Nextcloud
-                        sudo -u www-data php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ db:add-missing-columns --no-interaction -vvv
-                  		sudo -u www-data php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ db:add-missing-indices --no-interaction -vvv
-                  		sudo -u www-data php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ db:add-missing-primary-keys --no-interaction -vvv
-
-                  		# Run conversion to BigInt identifiers,this process may take some time on large tables.
-                  		sudo -u www-data php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ db:convert-filecache-bigint --no-interaction -vvv
-
-                        echo "----- exiting maintenance mode"
-                        # Exit Maintenance Mode
-                        sudo -u www-data php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ maintenance:mode --off
-
-                        echo "----- force-running post-upgrade background jobs"
-                        # Run any additional migrations that this version of Nextcloud has scheduled, post-upgrade
-                        sudo -u www-data php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}" --define apc.enable_cli=1 -f /usr/local/lib/owncloud/cron.php
-
-                    else
-                        echo "----- upgrade failed"
-
-                        # Check to see if we are still in Maintenance Mode
-                        # Place db into Maintenance Mode for the repair
-                        if [ "$MAINTENANCE_CHECK" = false ]; then
-                            echo "----- re-entering maintenance mode"
-                            sudo -u www-data php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ maintenance:mode --on
-                        fi
-
-                        echo "----- attempting database repair"
-                        # Explictly attempt to repair the database
-                        sudo -u www-data php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ maintenance:repair --no-interaction -vvv
-
-                        echo "----- exiting maintenance mode"
-                        # Turn off Maintenance Mode
-                        sudo -u www-data php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ maintenance:mode --off
-
-                        echo "----- restarting upgrade"
-                        # We will attempt a reinstall
-                        REPAIR_CHECK=true
-                    fi
-            	fi
+                InstallNextcloud
 
                 CURRENT_NEXTCLOUD_VER=$(php"$PHP_VER" -r "include(\"$STORAGE_ROOT/owncloud/config.php\"); echo(\$CONFIG['version']);")
             done
-
+        else
             # Install latest minor version
-            # We keep all versions from the latest release
             # Target the latest minor using the -1 syntax on the array lookup
-            # For apps, target using -1, since those are compatible with the current major version
-            echo
-            echo "Installing Nextcloud v${nextcloud_latest_minor_version[-1]}"
-            echo
 
-           	# Download and verify
-            echo "----- downloading nextcloud core"
-           	wget_verify "https://download.nextcloud.com/server/releases/nextcloud-${nextcloud_latest_minor_version[-1]}.zip" "${nextcloud_latest_minor_hash_sha1[-1]}" /tmp/nextcloud.zip
-
-           	# Remove the current owncloud/Nextcloud
-           	rm -rf /usr/local/lib/owncloud
-
-           	# Extract ownCloud/Nextcloud
-           	unzip -q /tmp/nextcloud.zip -d /usr/local/lib
-           	mv /usr/local/lib/nextcloud /usr/local/lib/owncloud
-           	rm -f /tmp/nextcloud.zip
-
-           	# The apps we actually want are not in Nextcloud core. Download the releases from
-           	# their github repositories.
-           	mkdir -p /usr/local/lib/owncloud/apps
-
-            echo "---------- downloading contacts app"
-           	wget_verify "https://github.com/nextcloud-releases/contacts/releases/download/v${nextcloud_contacts_version[-1]}/contacts-v${nextcloud_contacts_version[-1]}.tar.gz" "${nextcloud_contacts_hash_sha1[-1]}" /tmp/contacts.tgz
-           	tar xf /tmp/contacts.tgz -C /usr/local/lib/owncloud/apps/
-           	rm /tmp/contacts.tgz
-
-            echo "---------- downloading calendar app"
-           	wget_verify "https://github.com/nextcloud-releases/calendar/releases/download/v${nextcloud_calendar_version[-1]}/calendar-v${nextcloud_calendar_version[-1]}.tar.gz" "${nextcloud_calendar_hash_sha1[-1]}" /tmp/calendar.tgz
-           	tar xf /tmp/calendar.tgz -C /usr/local/lib/owncloud/apps/
-           	rm /tmp/calendar.tgz
-
-            echo "---------- downloading user_external app"
-            wget_verify "https://github.com/nextcloud-releases/user_external/releases/download/v${nextcloud_user_external_version[-1]}/user_external-v${nextcloud_user_external_version[-1]}.tar.gz" "${nextcloud_user_external_hash_sha1[-1]}" /tmp/user_external.tgz
-            tar -xf /tmp/user_external.tgz -C /usr/local/lib/owncloud/apps/
-            rm /tmp/user_external.tgz
-
-            # Fix weird permissions.
-            chmod 750 /usr/local/lib/owncloud/{apps,config}
-
-           	# Create a symlink to the config.php in STORAGE_ROOT (for upgrades we're restoring the symlink we previously
-           	# put in, and in new installs we're creating a symlink and will create the actual config later).
-           	ln -sf "$STORAGE_ROOT/owncloud/config.php" /usr/local/lib/owncloud/config/config.php
-
-           	# Make sure permissions are correct or the upgrade step won't run.
-           	# $STORAGE_ROOT/owncloud may not yet exist, so use -f to suppress
-           	# that error.
-           	chown -f -R www-data:www-data "$STORAGE_ROOT/owncloud" /usr/local/lib/owncloud || /bin/true
+            InstallNextcloud "-1"
 
             CURRENT_NEXTCLOUD_VER="$CURRENT_NEXTCLOUD_MAJOR_VERSION"
-        done
+        fi
     else
+        # Fresh installs get the latest version
 
-        echo
-        echo "Installing Nextcloud v${nextcloud_version[-1]}"
-        echo
-
-       	# Download and verify
-        echo "----- downloading nextcloud core"
-       	wget_verify "https://download.nextcloud.com/server/releases/nextcloud-${nextcloud_version[-1]}.zip" "${nextcloud_hash_sha1[-1]}" /tmp/nextcloud.zip
-
-       	# Remove the current owncloud/Nextcloud
-       	rm -rf /usr/local/lib/owncloud
-
-       	# Extract ownCloud/Nextcloud
-       	unzip -q /tmp/nextcloud.zip -d /usr/local/lib
-       	mv /usr/local/lib/nextcloud /usr/local/lib/owncloud
-       	rm -f /tmp/nextcloud.zip
-
-       	# The apps we actually want are not in Nextcloud core. Download the releases from
-       	# their github repositories.
-       	mkdir -p /usr/local/lib/owncloud/apps
-
-        echo "---------- downloading contacts app"
-       	wget_verify "https://github.com/nextcloud-releases/contacts/releases/download/v${nextcloud_contacts_version[-1]}/contacts-v${nextcloud_contacts_version[-1]}.tar.gz" "${nextcloud_contacts_hash_sha1[-1]}" /tmp/contacts.tgz
-       	tar xf /tmp/contacts.tgz -C /usr/local/lib/owncloud/apps/
-       	rm /tmp/contacts.tgz
-
-        echo "---------- downloading calendar app"
-       	wget_verify "https://github.com/nextcloud-releases/calendar/releases/download/v${nextcloud_calendar_version[-1]}/calendar-v${nextcloud_calendar_version[-1]}.tar.gz" "${nextcloud_calendar_hash_sha1[-1]}" /tmp/calendar.tgz
-       	tar xf /tmp/calendar.tgz -C /usr/local/lib/owncloud/apps/
-       	rm /tmp/calendar.tgz
-
-        echo "---------- downloading user_external app"
-        wget_verify "https://github.com/nextcloud-releases/user_external/releases/download/v${nextcloud_user_external_version[-1]}/user_external-v${nextcloud_user_external_version[-1]}.tar.gz" "${nextcloud_user_external_hash_sha1[-1]}" /tmp/user_external.tgz
-        tar -xf /tmp/user_external.tgz -C /usr/local/lib/owncloud/apps/
-        rm /tmp/user_external.tgz
-
-        # Fix weird permissions.
-        chmod 750 /usr/local/lib/owncloud/{apps,config}
-
-       	# Create a symlink to the config.php in STORAGE_ROOT (for upgrades we're restoring the symlink we previously
-       	# put in, and in new installs we're creating a symlink and will create the actual config later).
-       	ln -sf "$STORAGE_ROOT/owncloud/config.php" /usr/local/lib/owncloud/config/config.php
-
-       	# Make sure permissions are correct or the upgrade step won't run.
-       	# $STORAGE_ROOT/owncloud may not yet exist, so use -f to suppress
-       	# that error.
-       	chown -f -R www-data:www-data "$STORAGE_ROOT/owncloud" /usr/local/lib/owncloud || /bin/true
-
+        InstallNextcloud "-1"
     fi
 fi
 
@@ -451,7 +446,7 @@ if [ ! -f "$STORAGE_ROOT/owncloud/owncloud.db" ]; then
 	mkdir -p "$STORAGE_ROOT/owncloud"
 
 	# Create an initial configuration file.
-	instanceid=oc$(echo "$PRIMARY_HOSTNAME" | sha1sum | fold -w 10 | head -n 1)
+	instanceid=oc$(echo "$PRIMARY_HOSTNAME" | sha256sum | fold -w 10 | head -n 1)
 	cat > "$STORAGE_ROOT/owncloud/config.php" <<EOF;
 <?php
 \$CONFIG = array (
@@ -479,7 +474,7 @@ EOF
 	# Create an auto-configuration file to fill in database settings
 	# when the install script is run. Make an administrator account
 	# here or else the install can't finish.
-	adminpassword=$(dd if=/dev/urandom bs=1 count=40 2>/dev/null | sha1sum | fold -w 30 | head -n 1)
+	adminpassword=$(dd if=/dev/urandom bs=1 count=40 2>/dev/null | sha256sum | fold -w 30 | head -n 1)
 	cat > /usr/local/lib/owncloud/config/autoconfig.php <<EOF;
 <?php
 \$AUTOCONFIG = array (
@@ -578,50 +573,7 @@ hide_output sudo -u www-data php"$PHP_VER" /usr/local/lib/owncloud/console.php a
 echo "----- re-running database upgrade with enabled apps"
 
 # Start the upgrade
-sudo -u www-data php"$PHP_VER" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ upgrade -vvv
-
-UPGRADE_CHECK=$(sudo -u www-data php"$PHP_VER" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ status --output=json | jq '.["needsDbUpgrade"]')
-MAINTENANCE_CHECK=$(sudo -u www-data php"$PHP_VER" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ status --output=json | jq '.["maintenance"]')
-
-if [ "$UPGRADE_CHECK" = false ]; then
-    echo "----- upgrade successful"
-
-    echo "----- updating database schema"
-    # Update database layout to match the new version of Nextcloud
-    sudo -u www-data php"$PHP_VER" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ db:add-missing-columns --no-interaction -vvv
-    sudo -u www-data php"$PHP_VER" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ db:add-missing-indices --no-interaction -vvv
-    sudo -u www-data php"$PHP_VER" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ db:add-missing-primary-keys --no-interaction -vvv
-
-    # Run conversion to BigInt identifiers,this process may take some time on large tables.
-    sudo -u www-data php"$PHP_VER" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ db:convert-filecache-bigint --no-interaction -vvv
-
-    echo "----- exiting maintenance mode"
-    # Exit Maintenance Mode
-    sudo -u www-data php"$PHP_VER" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ maintenance:mode --off
-
-    echo "----- force-running post-upgrade background jobs"
-    # Run any additional migrations that this version of Nextcloud has scheduled, post-upgrade
-    sudo -u www-data php"$PHP_VER" --define apc.enable_cli=1 -f /usr/local/lib/owncloud/cron.php
-
-else
-    echo "----- upgrade failed"
-
-    # Check to see if we are still in Maintenance Mode
-    # Place db into Maintenance Mode for the repair
-    if [ "$MAINTENANCE_CHECK" = false ]; then
-        echo "----- re-entering maintenance mode"
-        sudo -u www-data php"$PHP_VER" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ maintenance:mode --on
-    fi
-
-    echo "----- attempting database repair"
-    # Explictly attempt to repair the database
-    sudo -u www-data php"$PHP_VER" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ maintenance:repair --no-interaction -vvv
-
-    echo "----- exiting maintenance mode"
-    # Turn off Maintenance Mode
-    sudo -u www-data php"$PHP_VER" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ maintenance:mode --off
-
-fi
+UpgradeDatabase
 
 # Disable default apps that we don't support
 sudo -u www-data \
