@@ -121,6 +121,14 @@ hide_output curl -sSLo /tmp/debsuryorg-archive-keyring.deb https://packages.sury
 hide_output dpkg -i /tmp/debsuryorg-archive-keyring.deb
 hide_output sh -c 'echo "deb [signed-by=/usr/share/keyrings/debsuryorg-archive-keyring.gpg] https://packages.sury.org/php/ $(lsb_release -sc) main" > /etc/apt/sources.list.d/php.list'
 
+# To have MiaB use Ubuntu's php8.5, and use sury for older php versions
+# (used for Nextcloud database migrations), pin the sury packages for php8.5* to a lower priority
+cat > /etc/apt/preferences.d/php.pref << "EOF";
+Package: php8.5*
+Pin: release o=deb.sury.org,a=resolute,n=resolute,c=main,b=amd64
+Pin-Priority: 10
+EOF
+
 # Code for dovecot 2.4.5 repository change
 # * Provisioned here for ease of testing
 # * Migration pushed to future update
