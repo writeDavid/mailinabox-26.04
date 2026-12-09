@@ -121,18 +121,19 @@ hide_output curl -sSLo /tmp/debsuryorg-archive-keyring.deb https://packages.sury
 hide_output dpkg -i /tmp/debsuryorg-archive-keyring.deb
 hide_output sh -c 'echo "deb [signed-by=/usr/share/keyrings/debsuryorg-archive-keyring.gpg] https://packages.sury.org/php/ $(lsb_release -sc) main" > /etc/apt/sources.list.d/php.list'
 
-# Add Dovecot repository to allow later version of dovecot to be installed (2.4.5)
-echo "Enabling dovecot repository"
-hide_output curl https://repo.dovecot.org/DOVECOT-REPO-GPG-2.4 | gpg --dearmor -o /usr/share/keyrings/dovecot.gpg
-cat > /etc/apt/sources.list.d/dovecot.sources <<EOF;
-Types: deb
-URIs: https://repo.dovecot.org/ce-2.4-latest/ubuntu/resolute
-Suites: resolute
-Components: main
-Signed-By: /usr/share/keyrings/dovecot.gpg
-EOF
-
-# ### Update Packages
+# Code for dovecot 2.4.5 repository change
+# * Provisioned here for ease of testing
+# * Migration pushed to future update
+#
+# echo "Enabling dovecot repository"
+# hide_output curl https://repo.dovecot.org/DOVECOT-REPO-GPG-2.4 | gpg --dearmor -o /usr/share/keyrings/dovecot.gpg
+# cat > /etc/apt/sources.list.d/dovecot.sources <<EOF;
+# Types: deb
+# URIs: https://repo.dovecot.org/ce-2.4-latest/ubuntu/resolute
+# Suites: resolute
+# Components: main
+# Signed-By: /usr/share/keyrings/dovecot.gpg
+# EOF
 
 # Update system packages to make sure we have the latest upstream versions
 # of things from Ubuntu, as well as the directory of packages provide by the
