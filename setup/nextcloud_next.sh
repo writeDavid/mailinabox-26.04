@@ -63,10 +63,10 @@ REPAIR_LIMIT=3
 # * We pass the CURRENT_NEXTCLOUD_INDEX
 InstallNextcloud() {
 
-    latest_flag=${1:-}
+    latest_flag=$1
 
-    if [[ ${latest_flag}="-1" ]]; then
-        $CURRENT_NEXTCLOUD_INDEX="-1"
+    if [[ "$latest_flag" == "true" ]]; then
+        CURRENT_NEXTCLOUD_INDEX=-1
     fi
 
     # Clear the repair flag
@@ -75,9 +75,6 @@ InstallNextcloud() {
     echo
     echo "Upgrading to Nextcloud v${nextcloud_version[$CURRENT_NEXTCLOUD_INDEX]:0:2}"
     echo
-
-    # test break for parameter test
-    exit 0
 
     # Download and verify
     echo "----- downloading nextcloud core"
@@ -162,11 +159,7 @@ UpgradeDatabase() {
         echo "---------- compatible php modules already installed"
     fi
 
-    echo "----- placing database in maintenance mode"
-    # Explictly place Nextcloud in Maintenance Mode
-    sudo -u www-data php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ maintenance:mode --on
-
-    echo "----- starting database upgrade"
+    echo "----- entering maintenance mode & starting database upgrade"
     # Start the upgrade
     sudo -u www-data php"${nextcloud_php_version[$CURRENT_NEXTCLOUD_INDEX]}" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ upgrade -vvv
 
@@ -272,7 +265,7 @@ if [ -f "$STORAGE_ROOT/owncloud/config.php" ]; then
     # Determine how many major or minor version upgrades need to be applied to the current database
     for version in "${!nextcloud_version[@]}"; do
 
-        # Find what major version we are on
+        # Find which major version the database is on
         if [[ "${CURRENT_NEXTCLOUD_VER:0:2}" == "${nextcloud_version[$version]:0:2}" ]]; then
 
             # Set the number of upgrades needed (not used in logic, just informational)
@@ -391,7 +384,7 @@ if [ ! -d /usr/local/lib/owncloud/ ] || [[ ! ${CURRENT_NEXTCLOUD_VER} == ${CURRE
                     REPAIR_LIMIT=$((--REPAIR_LIMIT))
                 fi
 
-                InstallNextcloud
+                InstallNextcloud "false"
 
                 CURRENT_NEXTCLOUD_VER=$(php"$PHP_VER" -r "include(\"$STORAGE_ROOT/owncloud/config.php\"); echo(\$CONFIG['version']);")
             done
@@ -399,14 +392,14 @@ if [ ! -d /usr/local/lib/owncloud/ ] || [[ ! ${CURRENT_NEXTCLOUD_VER} == ${CURRE
             # Install latest minor version
             # Target the latest minor using the -1 syntax on the array lookup
 
-            InstallNextcloud "-1"
+            InstallNextcloud "true"
 
             CURRENT_NEXTCLOUD_VER="$CURRENT_NEXTCLOUD_MAJOR_VERSION"
         fi
     else
         # Fresh installs get the latest version
 
-        InstallNextcloud "-1"
+        InstallNextcloud "true"
     fi
 fi
 
@@ -575,12 +568,12 @@ echo "----- re-running database upgrade with enabled apps"
 # Start the upgrade
 UpgradeDatabase
 
+echo "----- disabling unsupported apps"
+
 # Disable default apps that we don't support
 sudo -u www-data \
 	php"$PHP_VER" --define apc.enable_cli=1 /usr/local/lib/owncloud/occ app:disable photos dashboard activity office circles \
 	| (grep -v "No such app enabled" || /bin/true)
-
-echo "----- disabled unsupported apps"
 
 # Set PHP FPM values to support large file uploads
 # (semicolon is the comment character in this file, hashes produce deprecation warnings)
