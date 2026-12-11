@@ -158,18 +158,18 @@ cat > ${RCM_PLUGIN_DIR}/carddav/config.inc.php <<EOF;
 /* Do not edit. Written by Mail-in-a-Box. Regenerated on updates. */
 \$prefs['_GLOBAL']['hide_preferences'] = true;
 \$prefs['_GLOBAL']['suppress_version_warning'] = true;
-\$prefs['ownCloud'] = [
-	'accountname' =>  'ownCloud',
-	'name'        =>  'ownCloud (%N)',
+\$prefs['Nextcloud'] = [
+	'accountname' =>  'Nextcloud',
+	'name'        =>  'Nextcloud (%N)',
 	'username'    =>  '%u', // login username
 	'password'    =>  '%p', // login password
-	'ssl_noverify' => true,  // to allow our self-signed certificate
+	'ssl_noverify' => false,  // to allow our Lets Encrypt Certificate
 	'extra_addressbooks' => [
 		[
-			'url'          =>  'https://localhost/cloud/remote.php/dav/addressbooks/users/%u/contacts/',
+			'url'          =>  'https://${PRIMARY_HOSTNAME}/cloud/remote.php/dav/addressbooks/users/%u/contacts/',
 			'active'       =>  true,
 			'readonly'     =>  false,
-			'refresh_time' => '02:00:00',
+			'refresh_time' => '00:15:00',
 			'fixed'        =>  [ 'username','password' ],
 		],
 	],
