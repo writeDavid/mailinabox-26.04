@@ -435,8 +435,7 @@ def build_sshfp_records():
 	# Removed support for dsa (not shipped with 26.04)
 	#
 
-	# IANA SSHFP algorithm numbers (RFC 4255, 6594, 7479). They are fixed
-	# identifiers: dropping DSA (2) must not renumber the others.
+	# IANA SSHFP algorithm numbers (RFC 4255, 6594, 7479)
 	algorithm_number = {
 		"ssh-rsa": 1,
 		"ecdsa-sha2-nistp256": 3,

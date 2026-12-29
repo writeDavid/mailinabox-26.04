@@ -163,7 +163,6 @@ cat > ${RCM_PLUGIN_DIR}/carddav/config.inc.php <<EOF;
 	'name'        =>  'Nextcloud (%N)',
 	'username'    =>  '%u', // login username
 	'password'    =>  '%p', // login password
-	'ssl_noverify' => false,  // to allow our Lets Encrypt Certificate
 	'extra_addressbooks' => [
 		[
 			'url'          =>  'https://${PRIMARY_HOSTNAME}/cloud/remote.php/dav/addressbooks/users/%u/contacts/',
